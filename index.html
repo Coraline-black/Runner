@@ -1,0 +1,126 @@
+// препятствия
+  obstacles.forEach(o => o.y += speed);
+  coins.forEach(c => c.y += speed);
+
+  obstacles = obstacles.filter(o => o.y < canvas.height + 50);
+  coins = coins.filter(c => c.y < canvas.height + 50);
+
+  checkCollisions();
+
+  document.getElementById("score").textContent = score;
+  document.getElementById("distance").textContent = Math.floor(distance);
+}
+
+/* ================== СТОЛКНОВЕНИЯ ================== */
+function checkCollisions() {
+  obstacles.forEach(o => {
+    if (o.lane === player.lane && o.y > player.y - 40 && o.y < player.y + 40) {
+      if (
+        (o.type === "low" && player.state !== "jump") ||
+        (o.type === "high" && player.state !== "slide")
+      ) {
+        endGame();
+      }
+    }
+  });
+
+  coins.forEach((c, i) => {
+    if (c.lane === player.lane && c.y > player.y - 40 && c.y < player.y + 40) {
+      score += c.big ? 5 : 1;
+      coins.splice(i,1);
+    }
+  });
+}
+
+/* ================== РЕНДЕР ================== */
+function drawBackground() {
+  ctx.fillStyle = "#2a2a2a";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // школьный коридор
+  ctx.fillStyle = "#444";
+  ctx.fillRect(canvas.width/2 - 200,0,400,canvas.height);
+}
+
+function drawPlayer() {
+  const x = laneX(player.lane);
+
+  // тело
+  ctx.fillStyle = "#1E1E1E";
+  ctx.fillRect(x-15, player.y, 30, 50);
+
+  // накидка
+  ctx.fillStyle = "#F2F2F2";
+  ctx.fillRect(x-20, player.y-10, 40, 25);
+
+  // голова
+  ctx.fillStyle = "#FFD6C9";
+  ctx.beginPath();
+  ctx.arc(x, player.y-20, 12, 0, Math.PI*2);
+  ctx.fill();
+
+  // волосы
+  ctx.fillStyle = "#C86A3A";
+  ctx.fillRect(x-12, player.y-30, 24, 10);
+
+  // очки
+  ctx.strokeStyle = "#CCCCCC";
+  ctx.strokeRect(x-8, player.y-24, 16, 8);
+}
+
+function drawObjects() {
+  obstacles.forEach(o => {
+    ctx.fillStyle = o.type === "low" ? "#8B4513" : "#555";
+    ctx.fillRect(laneX(o.lane)-20, o.y, 40, 40);
+  });
+
+  coins.forEach(c => {
+    ctx.fillStyle = c.big ? "gold" : "yellow";
+    ctx.beginPath();
+    ctx.arc(laneX(c.lane), c.y, c.big ? 10 : 6, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function render() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBackground();
+  drawObjects();
+  drawPlayer();
+}
+
+/* ================== ЦИКЛ ================== */
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ================== GAME OVER ================== */
+function endGame() {
+  gameRunning = false;
+  document.getElementById("gameOver").style.display = "flex";
+  document.getElementById("finalScore").textContent = score;
+  document.getElementById("finalDistance").textContent = Math.floor(distance);
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("best", best);
+  }
+}
+
+function restart() {
+  obstacles = [];
+  coins = [];
+  score = 0;
+  distance = 0;
+  speed = 6;
+  player.lane = 1;
+  player.state = "run";
+  gameRunning = true;
+  document.getElementById("gameOver").style.display = "none";
+}
+</script>
+</body>
+</html>
